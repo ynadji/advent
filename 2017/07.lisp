@@ -30,6 +30,7 @@ cntj (57)")
   (loop for line in (uiop:read-file-lines input-file)
         collect (parse-program line)))
 
+;; Using a hash-table here would speed things up obv.
 (defun find-program (name programs)
   (find name programs :key #'program-name :test #'equal))
 
@@ -38,10 +39,13 @@ cntj (57)")
         when (program-children program)
           do (loop for child-name in (program-children program)
                    for child = (find-program child-name programs)
-                   do (setf (program-parent child) (program-name program))
-                      ;; TODO: do this recursively, duh.
-                      (incf (program-children-weight program) (+ (program-weight child)
-                                                                 (program-children-weight child))))))
+                   do (setf (program-parent child) (program-name program)))))
+
+(defun set-weights! (programs &optional (program (find nil programs :key #'program-parent)))
+  (setf (program-children-weight program)
+        (loop for name in (program-children program)
+              sum (set-weights! programs (find-program name programs))))
+  (+ (program-weight program) (program-children-weight program)))
 
 (defun day-07-part-1 (input-file)
   (let ((programs (read-programs input-file)))
@@ -75,33 +79,18 @@ cntj (57)")
          (weights (mapcar #'+ weights child-weights)))
     (values weights children)))
 
-;; TODO: RETURNs aren't quite right.
 (defun find-unbalanced (root programs)
-  (let ((current-program (find-program root programs)))
-    (ax:if-let ((unbalanced-children (unbalanced-child? root programs)))
-      ;; either this node is wrong, or it's children are wrong
-      (loop for child in unbalanced-children
-            if (unbalanced-child? child programs)
-              do (loop for child in (unbalanced-child? child programs)
-                       for child-name = (program-name child)
-                       do (return (find-unbalanced child-name programs)))
-            else
-              do (let* ((target-weight (first (remove (total-program-weight (program-name child) programs)
-                                                      (children-weights (program-parent child) programs))))
-                        (delta (- target-weight (total-program-weight (program-name child) programs))))
-                   (return (+ delta (program-weight child)))))
-      (loop for child-name in (program-children current-program)
-            do (return (find-unbalanced child-name programs))))))
+  (let ((odd (first (unbalanced-child? root programs))))
+    (when odd
+      (or (find-unbalanced (program-name odd) programs)
+          (let* ((own (total-program-weight (program-name odd) programs))
+                 (target (first (remove own (children-weights root programs)))))
+            (+ (program-weight odd) (- target own)))))))
 
-;; find mismatch, see if there's children one off that fits, otherwise change
-;; the current node to make the math work.
-;; 975 is too high
-;; 651 is too low
-;; 872 is too high
-;; 870 nope and doesn't say the direction. ugh.
 (defun day-07-part-2 (input-file)
   (let ((programs (read-programs input-file)))
     (set-parents! programs)
+    (set-weights! programs)
     (program-name (find nil programs :key #'program-parent))
     (find-unbalanced (program-name (find nil programs :key #'program-parent)) programs)))
 
