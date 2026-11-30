@@ -323,6 +323,38 @@ anything that is EQL inside the GRID will work (i.e., integers)."
     (values valid-indices
             valid-directions)))
 
+(defun flood-fill (M &key (include? (constantly t))
+                       (connected? #'eql)
+                       (wanted-directions *cardinals/deltas*))
+  (let ((label-grid (make-array (array-dimensions M) :initial-element nil))
+        (regions (make-hash-table))
+        (next 0))
+    (dotimes (i (array-dimension M 0))
+      (dotimes (j (array-dimension M 1))
+        (let ((start (cons i j)))
+          (when (and (null (paref label-grid start))
+                     (funcall include? (paref M start)))
+            (let ((id (incf next))
+                  (stack (list start))
+                  members)
+              (setf (paref label-grid start) id)
+              (loop while stack
+                    do (let* ((pos (pop stack))
+                              (val (paref M pos)))
+                         (push pos members)
+                         (dolist (n (2d-neighbors
+                                     M pos
+                                     :wanted-directions wanted-directions
+                                     :reachable? (lambda (M new-pos dir)
+                                                   (declare (ignore dir))
+                                                   (and (null (paref label-grid new-pos))
+                                                        (funcall include? (paref M new-pos))
+                                                        (funcall connected? val (paref M new-pos))))))
+                           (setf (paref label-grid n) id)
+                           (push n stack))))
+              (setf (gethash id regions) members))))))
+    (values regions label-grid)))
+
 ;; TODO: define a WALK function that operates with 2D-NEIGHBORS. By default,
 ;; tracks visited nodes and doesn't go back. should prob have DFS vs. BFS
 ;; options. should really just look at the PAIP functions for tree walks,
