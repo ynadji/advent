@@ -759,6 +759,22 @@ based on TEST."
           do (setf max-i i max val)
         finally (return (values max-i max))))
 
+(defun vrotatef (v n)
+  "Rotate vector V right by N positions, in place. Returns V."
+  (let ((len (length v)))
+    (when (> len 1)
+      (let ((k (mod n len)))
+        (unless (zerop k)
+          (flet ((rev (start end)     ; reverse the half-open range [start, end)
+                   (loop for i from start
+                         for j downfrom (1- end)
+                         while (< i j)
+                         do (rotatef (aref v i) (aref v j)))))
+            (rev 0 len)
+            (rev 0 k)
+            (rev k len)))))
+    v))
+
 ;; export all symbols
 (let ((pack (find-package :aoc-utils)))
   (do-all-symbols (sym pack) (when (eql (symbol-package sym) pack) (export sym))))
