@@ -1,10 +1,10 @@
 (in-package :aoc2026)
 
-(defun day-01-part-1 (input-file) (progn input-file -1))
-
-(defun day-01-part-2 (input-file) (progn input-file -1))
+(defun day-01% (input-file)
+  (let ((freqs (frequencies (mapcar #'parse-integer (uiop:read-file-lines input-file)))))
+    (values (apply #'* (mapcar #'car (subseq (sort freqs #'> :key #'cdr) 0 3)))
+            (apply #'* (mapcar #'car (subseq (sort freqs #'< :key #'cdr) 0 3))))))
 
 (defun day-01 ()
   (let ((f (fetch-day-input-file 2026 1)))
-    (values (day-01-part-1 f)
-            (day-01-part-2 f))))
+    (day-01% f)))

@@ -26,7 +26,7 @@
                                 (is (equal res1 ,expect1))
                                 (is (equal res2 ,expect2))))))))
 
-(make-aoc-tests (;;(1 1343 1274)
+(make-aoc-tests ((1 294403265 27766011)
                  ;;(2 41919 303)
                  ;;(3 552 330785)
                  ;;(4 451 223)
