@@ -30,7 +30,7 @@
                         (incf all)
                         (when (flat? p1 p2)
                           (incf normal)))))
-      (values (the fixnum (/ normal 2)) (the fixnum (/ all 2))))))
+      (values (/ normal 2) (/ all 2)))))
 
 (defun day-03% (input-file)
   (count-squares input-file))
