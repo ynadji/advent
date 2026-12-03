@@ -26,11 +26,10 @@
             for p1 = (aref trees i) do
               (loop for j from (1+ i) below (length trees)
                     for p2 = (aref trees j) do
-                      (unless (equal p1 p2)
-                        (when (square? p1 p2 grid)
-                          (incf all)
-                          (when (flat? p1 p2)
-                            (incf normal))))))
+                      (when (square? p1 p2 grid)
+                        (incf all)
+                        (when (flat? p1 p2)
+                          (incf normal)))))
       (values (the fixnum (/ normal 2)) (the fixnum (/ all 2))))))
 
 (defun day-03% (input-file)
