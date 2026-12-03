@@ -1,79 +1,5 @@
 (in-package :aoc2026)
 
-(defparameter test-inputs
-  '(
-"#...#
-.....
-.....
-.....
-#...#"
-
-    "#.###
-.##.#
-##.##
-.#.#.
-.##.#"
-
-    "#...#..
-.......
-..#...#
-.......
-#...#..
-.......
-..#...#"
-
-    "#.#.#
-.....
-#.#.#
-.....
-#.#.#"
-
-    "#####
-#####
-#####
-#####
-#####"
-    ))
-
-(defparameter test-inputs-2
-  '(
-".#...
-....#
-.....
-#....
-...#."
-
-"....#..
-.......
-#......
-.......
-......#
-.......
-..#...."
-
-"#..#..#
-.......
-.......
-#..#..#
-.......
-.......
-#..#..#"
-
-"#.###
-.##.#
-##.##
-.#.#.
-.##.#"
-
-"#######
-#######
-#######
-#######
-#######
-#######
-#######"
-    ))
-
 (defun count-squares (grid)
   (let ((row-matches '())
         (num-squares 0))
@@ -107,22 +33,21 @@
            (p4 (pos+ p3 (next-delta (next-delta delta)))))
      (list p1 p2 p3 p4))))
 
-(defun square? (p1 p2 trees)
+(defun square? (p1 p2 grid)
   (let ((square-points (complete-square p1 p2)))
-    (every (lambda (p) (gethash p trees)) square-points)))
+    (every (lambda (p) (and (array-in-bounds-p grid (car p) (cdr p))
+                       (char= #\# (paref grid p)))) square-points)))
 
 (defun count-rotated-squares (input-file)
-  (multiple-value-bind (grid trees) (if (pathnamep input-file)
-                                        (read-grid input-file :starts? (lambda (c) (char= c #\#)))
-                                        (parse-grid input-file :starts? (lambda (c) (char= c #\#))))
-    (declare (ignore grid))
-    (let ((ht (make-hash-table :test #'equal)))
-      (loop for pos in trees do (setf (gethash pos ht) t))
-      (/ (loop for p1 in trees
-             sum (loop for p2 in trees
-                       unless (equal p1 p2)
-                         count (square? p1 p2 ht)))
-         4))))
+  (multiple-value-bind (grid trees) (read-grid input-file :starts? (lambda (c) (char= c #\#)))
+    (let ((trees (coerce trees 'vector)))
+      (/ (loop for i below (length trees)
+               for p1 = (aref trees i)
+               sum (loop for j from (1+ i) below (length trees)
+                         for p2 = (aref trees j)
+                         unless (equal p1 p2)
+                           count (square? p1 p2 grid)))
+         2))))
 
 (defun day-03-part-2 (input-file)
   (count-rotated-squares input-file))
