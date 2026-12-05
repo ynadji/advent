@@ -552,6 +552,13 @@ based on TEST."
                         (permutations (remove x list :count 1))))
               list)))
 
+(defun tuples (items k)
+  (apply #'cartesian-product (make-list k :initial-element items)))
+
+(defun tuples-up-to (items k)
+  (loop for m from 0 to k
+        append (tuples items m)))
+
 ;; how do i uhh define pack N balls into M bins?
 ;; for all (combinations M balls) (as balls1)
 ;; for all (combinations M (set- balls above-balls) (as balls2)
