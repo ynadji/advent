@@ -2,65 +2,42 @@
 
 (defparameter test-input "[9] [*9] [/2] [1->9] [oct] [bksp]")
 
-(defun bksp (n)
-  (floor n 10))
-
-(defun swap-digit (old new n)
-  (parse-integer (substitute (digit-char new) (digit-char old) (format nil "~a" n))))
-
-(defun add-digit (x n)
-  (+ x (* 10 n)))
-
-(defun oct (n)
-  (parse-integer (format nil "~o" n)))
+(defun parse-op (op)
+  (flet ((swap-digit (old new n)
+           (parse-integer (substitute new old (format nil "~a" n)))))
+    (cond ((string= "oct" op)      (lambda (n) (parse-integer (format nil "~o" n))))
+          ((string= "bksp" op)     (lambda (n) (floor n 10)))
+          ((str:contains? "->" op) (lambda (n) (swap-digit (char op 0) (char op 3) n)))
+          ((char= #\/ (char op 0)) (lambda (n) (floor n (parse-integer op :start 1))))
+          ((char= #\* (char op 0)) (lambda (n) (* n (parse-integer op :start 1))))
+          (t                       (lambda (n) (+ (parse-integer op) (* 10 n)))))))
 
 (defun parse-ops (s)
-  (let ((ops (uiop:split-string (remove #\[ (remove #\] s)))))
-    (coerce (loop for op in ops
-                  collect
-                  (cond ((string= "oct" op) #'oct)
-                        ((string= "bksp" op) #'bksp)
-                        ((str:contains? "->" op)
-                         (destructuring-bind (x y) (str:split "->" op)
-                           (let ((x (parse-integer x))
-                                 (y (parse-integer y)))
-                             (lambda (n) (swap-digit x y n)))))
-                        ((char= #\/ (char op 0))
-                         (let ((divisor (parse-integer op :start 1)))
-                           (lambda (n) (floor n divisor))))
-                        ((char= #\* (char op 0))
-                         (let ((multiple (parse-integer op :start 1)))
-                           (lambda (n) (* n multiple))))
-                        ((and (ax:length= op 1) (digit-char-p (char op 0)))
-                         (let ((digit (parse-integer op)))
-                           (lambda (n) (add-digit digit n))))))
-            'vector)))
+  (mapcar #'parse-op (uiop:split-string (remove #\[ (remove #\] s)))))
 
-(defun apply-ops (n ops)
-  (loop for op in ops
-        for new-n = (funcall op n)
-        when (< new-n 10000)
-          do (setf n (funcall op n)))
-  n)
+(defun run-ops (ops &key (start 0) (limit 10000) max-depth)
+  (let ((depth (make-hash-table))
+        (frontier (list start)))
+    (setf (gethash start depth) 0)
+    (loop for d from 1
+          while (and frontier (or (null max-depth) (<= d max-depth)))
+          do (setf frontier
+                   (loop for n in frontier
+                         append (loop for op in ops
+                                      for new-n = (funcall op n)
+                                      when (and (< new-n limit)
+                                                (not (gethash new-n depth)))
+                                        collect new-n
+                                        and do (setf (gethash new-n depth) d)))))
+    depth))
 
-(defun apply-ops-string (n string-ops)
-  (apply-ops n (coerce (parse-ops string-ops) 'list)))
-
-(defun day-05-part-1 (input-file)
-  (let* ((ops (coerce (parse-ops (uiop:stripln (uiop:read-file-string input-file))) 'list))
-         (op-groups (tuples-up-to ops 3)))
-    (apply #'+ (remove-duplicates (loop for ops in op-groups collect (apply-ops 0 ops))))))
-
-(defun day-05-part-2 (input-file)
-  (let ((new-numbers (make-hash-table))
-        (ops (coerce (parse-ops (uiop:stripln (uiop:read-file-string input-file))) 'list)))
-    (flet ((goal-p (n) (progn (setf (gethash n new-numbers) t)
-                              nil))
-           (successors (n) (loop for op in ops collect (apply-ops n (list op)))))
-      (graph-search-all (list 0) #'goal-p #'successors #'prepend)
-      (apply #'+ (ax:hash-table-keys new-numbers)))))
+(defun day-05% (input-file)
+  (let ((depth (run-ops (parse-ops (uiop:stripln (uiop:read-file-string input-file)))))
+        (p1 0) (p2 0))
+    (maphash (lambda (k v) (when (<= v 3) (incf p1 k)) (incf p2 k))
+             depth)
+    (values p1 p2)))
 
 (defun day-05 ()
   (let ((f (fetch-day-input-file 2026 5)))
-    (values (day-05-part-1 f)
-            (day-05-part-2 f))))
+    (day-05% f)))
