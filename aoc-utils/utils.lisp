@@ -781,7 +781,3 @@ based on TEST."
             (rev 0 k)
             (rev k len)))))
     v))
-
-;; export all symbols
-(let ((pack (find-package :aoc-utils)))
-  (do-all-symbols (sym pack) (when (eql (symbol-package sym) pack) (export sym))))
