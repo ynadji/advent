@@ -374,12 +374,12 @@ anything that is EQL inside the GRID will work (i.e., integers)."
 ;;
 ;; manually checking in a big COND statement is faster and doesn't have the
 ;; above problem, but is annoying to write. macro below does it for us.
-(defun num-digits% (x)
+(defun %num-digits (x)
   (declare (type fixnum x))
   (1+ (floor (log x 10))))
 
 (eval-when (:compile-toplevel)
-  (defun make-num-digits-upto% (max-digits)
+  (defun %make-num-digits-upto (max-digits)
     (append (cons 'cond
                   (loop for n from 0 below max-digits
                         collect `((< x ,(expt 10 (1+ n))) ,(1+ n))))
@@ -389,7 +389,7 @@ anything that is EQL inside the GRID will work (i.e., integers)."
   `(defun num-digits (x)
      (declare (type fixnum x)
               (optimize (speed 3)))
-     ,(make-num-digits-upto% max-digits)))
+     ,(%make-num-digits-upto max-digits)))
 
 (make-num-digits-upto 20)
 
@@ -666,21 +666,21 @@ based on TEST."
     (loop for x in seq do (setf (gethash x ht) t)
           finally (return (ax:hash-table-keys ht)))))
 
-(defgeneric neighbor-states% (grid pos reachable? wanted-directions))
+(defgeneric %neighbor-states (grid pos reachable? wanted-directions))
 
-(defmethod neighbor-states% (grid (pos cons) reachable? wanted-directions)
+(defmethod %neighbor-states (grid (pos cons) reachable? wanted-directions)
   (multiple-value-bind (poses dirs) (2d-neighbors (grid grid) pos :reachable? reachable? :wanted-directions wanted-directions)
     (loop for pos in poses for dir in dirs
           collect (aref (state-grid grid) (car pos) (cdr pos) (position dir wanted-directions :key #'first)))))
 
-(defmethod neighbor-states% (grid (state state) reachable? wanted-directions)
-  (neighbor-states% grid (pos state) reachable? wanted-directions))
+(defmethod %neighbor-states (grid (state state) reachable? wanted-directions)
+  (%neighbor-states grid (pos state) reachable? wanted-directions))
 
 (defun neighbor-states (grid pos
                         &key
                           (reachable? (lambda (M pos dir) (declare (ignorable M pos dir)) t))
                           (wanted-directions *cardinals/deltas*))
-  (neighbor-states% grid pos reachable? wanted-directions))
+  (%neighbor-states grid pos reachable? wanted-directions))
 
 (defclass algo-grid ()
   ((grid :accessor grid :initarg :grid :initform (error "Must provide GRID to initialize ALGO-GRID."))
