@@ -17,11 +17,11 @@
 
 (defun run-ops (ops)
   (let ((depth (make-hash-table))
-        (frontier (list 0)))
+        (ply (list 0)))
     (setf (gethash 0 depth) 0)
-    (loop for d from 1 while frontier do
-      (setf frontier
-            (loop for n in frontier
+    (loop for d from 1 while ply do
+      (setf ply
+            (loop for n in ply
                   append (loop for op in ops
                                for new-n = (funcall op n)
                                when (and (< new-n 10000)
