@@ -35,9 +35,21 @@
     #+or(loop for k in (ax:hash-table-keys ht) when (ax:length= 2 (gethash k ht)) collect k)
     ht))
 
+;; up is +j
+;; left is +i
+
 ;; 1 -> 47,30.
-;; 2 -> 29,59.
+;; 2 -> 29,59. down 5, right 2, 27,54
 ;; 3 -> 56,35.
+
+(defun walk-path (path)
+  (loop while path collect path do (setf path (path-previous path))))
+
+(defun path-contains? (path id)
+  (loop while path
+        when (string= id (path-state path))
+          do (return path)
+        do (setf path (path-previous path))))
 
 (defun day-06-part-2 (input-file) (progn input-file -1))
 
