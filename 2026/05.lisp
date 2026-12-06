@@ -15,20 +15,19 @@
 (defun parse-ops (s)
   (mapcar #'parse-op (uiop:split-string (remove #\[ (remove #\] s)))))
 
-(defun run-ops (ops &key (start 0) (limit 10000) max-depth)
+(defun run-ops (ops)
   (let ((depth (make-hash-table))
-        (frontier (list start)))
-    (setf (gethash start depth) 0)
-    (loop for d from 1
-          while (and frontier (or (null max-depth) (<= d max-depth)))
-          do (setf frontier
-                   (loop for n in frontier
-                         append (loop for op in ops
-                                      for new-n = (funcall op n)
-                                      when (and (< new-n limit)
-                                                (not (gethash new-n depth)))
-                                        collect new-n
-                                        and do (setf (gethash new-n depth) d)))))
+        (frontier (list 0)))
+    (setf (gethash 0 depth) 0)
+    (loop for d from 1 while frontier do
+      (setf frontier
+            (loop for n in frontier
+                  append (loop for op in ops
+                               for new-n = (funcall op n)
+                               when (and (< new-n 10000)
+                                         (not (gethash new-n depth)))
+                                 collect new-n
+                                 and do (setf (gethash new-n depth) d)))))
     depth))
 
 (defun day-05% (input-file)
