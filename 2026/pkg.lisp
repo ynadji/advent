@@ -1,6 +1,7 @@
 (in-package :cl-user)
 (defpackage :aoc2026
   (:use :cl :arrow-macros :aoc-utils)
+  (:import-from :trivia #:match #:ematch #:cmatch #:defpattern)
   (:local-nicknames (:g :cl-graph)
                     (:ax :alexandria)
                     (:jzon :com.inuoe.jzon)
