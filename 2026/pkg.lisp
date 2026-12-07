@@ -3,7 +3,9 @@
   (:use :cl :arrow-macros :aoc-utils)
   (:local-nicknames (:g :cl-graph)
                     (:ax :alexandria)
-                    (:jzon :com.inuoe.jzon))
+                    (:jzon :com.inuoe.jzon)
+                    (:lp :linear-programming)
+                    (:lp-glpk :linear-programming-glpk))
   (:export :day-01
            :day-02
            :day-03

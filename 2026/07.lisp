@@ -41,19 +41,16 @@ D is between E and B")
   (values '(min (+ shovel.x shovel.y))
           (flatten-once (parse-location-instructions (uiop:read-file-lines input-file)))))
 
-(setf linear-programming:*solver* linear-programming-glpk:glpk-solver)
+(setf lp:*solver* lp-glpk:glpk-solver)
 
 (defun day-07% (input-file)
   #+sbcl (sb-int:set-floating-point-modes :traps nil)
   (let ((*package* (find-package :aoc2026))) ; so tests properly intern symbols to :AOC2026
-   (multiple-value-bind (objective constraints) (generate-linear-problem input-file)
-     (let ((solved (linear-programming:solve-problem (linear-programming:parse-linear-problem objective constraints))))
-       (values (format nil "~a,~a"
-                       (truncate (linear-programming:solution-variable solved 'shovel.x))
-                       (truncate (linear-programming:solution-variable solved 'shovel.y)))
-               (format nil "~a,~a"
-                       (truncate (linear-programming:solution-variable solved 'x.x))
-                       (truncate (linear-programming:solution-variable solved 'x.y))))))))
+    (multiple-value-bind (objective constraints) (generate-linear-problem input-file)
+      (let ((soln (lp:solve-problem (lp:parse-linear-problem objective constraints))))
+        (flet ((solved-var (var) (truncate (lp:solution-variable soln var))))
+         (values (format nil "~a,~a" (solved-var 'shovel.x) (solved-var 'shovel.y))
+                 (format nil "~a,~a" (solved-var 'x.x) (solved-var 'x.y))))))))
 
 (defun day-07 ()
   (let ((f (fetch-day-input-file 2026 7)))
