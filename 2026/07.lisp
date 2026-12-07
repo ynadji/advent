@@ -9,6 +9,7 @@ SHOVEL is between F and C
 F is at 9960,13817
 D is between E and B")
 
+;; TODO: handroll gaussian elimination on complex numbers for practice.
 (defun parse-location-instructions (lines)
   (flet ((parse-coords (s)
            (mapcar #'parse-integer (uiop:split-string s :separator '(#\,))))
