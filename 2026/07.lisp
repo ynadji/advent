@@ -10,6 +10,7 @@ F is at 9960,13817
 D is between E and B")
 
 ;; TODO: handroll gaussian elimination on complex numbers for practice.
+;; see https://topaz.github.io/paste/#XQAAAQCVAgAAAAAAAAAhiAOiE3Xy2HzFN05OCwmeNOqwdmmZliwvIMsgISUWG+O7kZ+tRq0gPgJ6dN/Eqoi6vFxSjli43RlWsN+tefYdFW+XIGT7PxPYcaP5FSYG1l0ZDZCl39eFRIxQyGlu21w3/WLzy8n5s2hXyn9RNDCDfaxbMAeiA5AwlEj/n9jNjmzhtdPFl3nXfhLEwuggNmlX5gbhggVKeza9RXs932Xq7A9BWVCYE/Zz6dttP0WnGDTx/Nw2xXrIpIaKuA3ymokmD+Yy4JdkZDob9qD/MSa88Wj58uRI8T/a+H+659JPkbvyiHI2aHr5UKusy/B2LjopoM9TYoTgvDjdnplrpryhtZRWevKPSYwoG49DO7LQ4R8zBuHVCQ1k6RHCh1I94n+RedMB4q8UJd6dIYfc6FQ1t4ehAE/jrvehgbezFrV4xWdW3nzngsbWLK5z0S4UZvjpa00ksoq32Cir/59tMVQ=
 (defun parse-location-instructions (lines)
   (flet ((parse-coords (s)
            (mapcar #'parse-integer (uiop:split-string s :separator '(#\,))))
