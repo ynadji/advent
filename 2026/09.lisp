@@ -1,26 +1,15 @@
 (in-package :aoc2026)
 
-(defparameter test-input-1 "F-7
-|#|
-L-J")
-
-(defparameter test-input-2 "")
-
-(defparameter input-output-1
-  (cons
-   "...#..
-......
-F...F.
-L..7..
-......
-...#.."
-
-   "F-7#F7
-L.....
-F..JF.
-L..7..
-F.....
-L-J#LJ"))
+(defparameter test-input "..........
+.|.F..|...
+..|....-..
+...L.F-..J
+L...#...-.
+.....-...|
+..7#L..|..
+|.........
+..||..-.-.
+..........")
 
 (defun print-cost (grid)
   (flet ((print-cost% (c i j)
@@ -46,13 +35,18 @@ L-J#LJ"))
     (:south (find c "|LJ"))
     (:west  (find c "-FL"))))
 
+(defun origin-of (pos dir)
+  (pos- pos (cdr (assoc dir *cardinals/deltas*))))
+
 (defun 09-reachable? (grid pos dir)
   (and (char/= #\# (paref grid pos))
-       (connects? (paref grid pos) dir)))
+       (connects? (paref grid pos) dir)
+       (connects? (paref grid (origin-of pos dir)) (opposite-direction dir))))
 
 (defun 09-reachable-direct? (grid pos dir)
   (and (char/= #\# (paref grid pos))
-       (connects-direct? (paref grid pos) dir)))
+       (connects-direct? (paref grid pos) dir)
+       (connects? (paref grid (origin-of pos dir)) (opposite-direction dir))))
 
 (defun infer-trace! (grid pos)
   (labels ((set-equals (s1 s2)
@@ -84,7 +78,8 @@ L-J#LJ"))
     (loop for new-cost = (print-cost (infer-traces! grid))
           until (= new-cost cost)
           do (setf cost new-cost))
-    cost))
+    (values cost
+            grid)))
 
 (defun day-09-part-2 (input-file) (progn input-file -1))
 
