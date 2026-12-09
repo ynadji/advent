@@ -325,7 +325,9 @@ anything that is EQL inside the GRID will work (i.e., integers)."
 
 (defun flood-fill (M &key (include? (constantly t))
                        (connected? #'eql)
+                       (reachable? (lambda (M pos dir) (declare (ignorable M pos dir)) t))
                        (wanted-directions *cardinals/deltas*))
+  "Label connected regions of M. INCLUDE? is a predicate on cell values, CONNECTED? compares the current cell's value to a neighbor's, and REACHABLE? has the same (M POS DIR) contract as in 2D-NEIGHBORS. REACHABLE? is ANDed with the built-in checks, so it can only narrow the fill. Returns a hash table of ID -> member positions and the label grid."
   (let ((label-grid (make-array (array-dimensions M) :initial-element nil))
         (regions (make-hash-table))
         (next 0))
@@ -346,10 +348,10 @@ anything that is EQL inside the GRID will work (i.e., integers)."
                                      M pos
                                      :wanted-directions wanted-directions
                                      :reachable? (lambda (M new-pos dir)
-                                                   (declare (ignore dir))
                                                    (and (null (paref label-grid new-pos))
                                                         (funcall include? (paref M new-pos))
-                                                        (funcall connected? val (paref M new-pos))))))
+                                                        (funcall connected? val (paref M new-pos))
+                                                        (funcall reachable? M new-pos dir)))))
                            (setf (paref label-grid n) id)
                            (push n stack))))
               (setf (gethash id regions) members))))))
