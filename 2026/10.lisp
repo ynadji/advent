@@ -90,21 +90,40 @@
             collect dir into dirs
             finally (return (values moved dirs))))))
 
-(defun max-min-taxi-distance (grid state shelters)
-  (loop for pos in state
-        maximize (loop for shelter in shelters
-                       for delta = (pos- shelter pos)
-                       minimize (+ (abs (car delta)) (abs (cdr delta))))))
 
+;; hmm this didn't work. just crashed lol.
+(defun max-min-taxi-distance (state shelters)
+  (loop for pos in state
+        for shelter in shelters
+        for delta = (pos- shelter pos)
+        maximize (+ (abs (car delta)) (abs (cdr delta)))))
+
+;;            Self        Total        Cumul
+;;   Nr  Count     %  Count     %  Count     %    Calls  Function
+;; ------------------------------------------------------------------------
+;;    1    268  21.5    281  22.6    268  21.5        -  (LABELS SB-IMPL::EQUAL-NOT-INLINE :IN EQUAL)
+;;    2    245  19.7    262  21.0    513  41.2        -  (FLET SB-IMPL::INSERT-AT :IN "SYS:SRC;CODE;TARGET-HASH-TABLE.LISP")
+;;    3     97   7.8    355  28.5    610  49.0        -  MOVE-ALL
+;;    4     95   7.6     95   7.6    705  56.6        -  POS+
+;;    5     67   5.4    127  10.2    772  62.0        -  (LABELS SB-IMPL::SXHASH-RECURSE :IN SB-IMPL::PERHAPS-TRUNCATED-EQUAL-HASH)
+;;    6     49   3.9     49   3.9    821  65.9        -  foreign function __select
+;;    7     46   3.7     46   3.7    867  69.6        -  LIST
+;;    8     44   3.5    364  29.2    911  73.1        -  SB-IMPL::GETHASH/EQUAL
+;;    9     34   2.7     50   4.0    945  75.8        -  SB-KERNEL:%ASSOC
+;;   10     32   2.6     32   2.6    977  78.4        -  (SB-VM::OPTIMIZED-DATA-VECTOR-SET T)
+;;   11     24   1.9     30   2.4   1001  80.3        -  MAX-MIN-TAXI-DISTANCE
+;;   12     18   1.4   1163  93.3   1019  81.8        -  A*-SEARCH-FAST
+;;
+;; SXHASH only considers the first 5 entries of a list
 (defun broadcast-solve (region)
-  (multiple-value-bind (grid starts shelters) (parse-region region)
-    (let ((tried (make-hash-table :test #'equal)))
+  (multiple-value-bind (grid starts) (parse-region region)
+    (let ((final-shelters (mapcar (ax:compose #'first #'robot-shelters) (solve-region region))))
       (flet ((goal-p (state)
                (every (lambda (p) (char= #\S (paref grid p))) state))
              (successors (state)
                (move-all grid state))
              (cost-left-fn (state)
-               (max-min-taxi-distance grid state shelters)))
+               (max-min-taxi-distance state final-shelters)))
         (a*-search-fast (list (make-path :state starts)) #'goal-p #'successors (constantly 1) #'cost-left-fn :test #'equal)))))
 
 (defun day-10-part-2 (input-file)
