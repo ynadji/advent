@@ -1,7 +1,8 @@
 (in-package :cl-user)
 (defpackage :aoc-utils
   (:use :cl :arrow-macros)
-  (:local-nicknames (:ax :alexandria)))
+  (:local-nicknames (:ax :alexandria)
+                    (:pq :priority-queue)))
 
 (in-package :aoc-utils)
 

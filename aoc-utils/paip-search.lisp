@@ -294,6 +294,41 @@
          (a*-search paths goal-p successors cost-fn cost-left-fn
                     state= old-paths)))))
 
+(defun a*-search-fast (paths goal-p successors cost-fn cost-left-fn &key (test 'eql))
+  "Like PAIP's A*, but with a priority queue for the open set and a hash
+table (BEST-G) of the cheapest known cost-so-far per state. TEST is the
+hash-table test for states (it replaces STATE=)."
+  (let ((open (pqueue:make-pqueue #'<))
+        (best-g (make-hash-table :test test)))
+    (flet ((improves? (state g)
+             ;; Record G as the best known cost for STATE if it beats the old one.
+             (let ((old (gethash state best-g)))
+               (when (or (null old) (< g old))
+                 (setf (gethash state best-g) g)
+                 t))))
+      (dolist (path paths)
+        (when (improves? (path-state path) (path-cost-so-far path))
+          (pqueue:pqueue-push path (path-total-cost path) open)))
+      (loop until (pqueue:pqueue-empty-p open)
+            do (let* ((path (pqueue:pqueue-pop open))
+                      (state (path-state path))
+                      (g (path-cost-so-far path)))
+                 (cond
+                   ;; Stale entry: a cheaper path to STATE was pushed after this one.
+                   ((> g (gethash state best-g)) nil)
+                   ((funcall goal-p state)
+                    (return (values path open)))
+                   (t
+                    (dolist (state2 (funcall successors state))
+                      (let ((g2 (+ g (funcall cost-fn state state2))))
+                        (when (improves? state2 g2)
+                          (let ((f2 (+ g2 (funcall cost-left-fn state2))))
+                            (pqueue:pqueue-push
+                             (make-path :state state2 :previous path
+                                        :cost-so-far g2 :total-cost f2)
+                             f2 open))))))))
+            finally (return fail)))))
+
 (defun find-path (state paths state=)
   "Find the path with this state among a list of paths."
   (find state paths :key #'path-state :test state=))

@@ -3,7 +3,7 @@
   :description "Advent of Code Utilities"
   :author "Yacin Nadji <ynadji@gmail.com>"
   :license "MIT"
-  :depends-on ("str" "uiop" "alexandria" "arrow-macros" "function-cache" "drakma" "cl-ansi-text" "cl-heap")
+  :depends-on ("str" "uiop" "alexandria" "arrow-macros" "function-cache" "drakma" "cl-ansi-text" "cl-heap" "priority-queue")
   :components ((:file "utils")
                (:file "data-structures")
                (:file "paip-search")
