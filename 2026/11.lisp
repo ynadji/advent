@@ -63,19 +63,27 @@ acc = acc + -359")
 (defun run-ops-inverted (lines &optional (idx 0) (accs (list 2026)))
   (when (typep lines 'list)
     (setf lines (coerce (reverse (mapcar #'invert lines)) 'vector)))
+  (when (typep accs 'list)
+    (setf accs (make-hash-set accs)))
   (if (= idx (length lines))
       accs
-      (let* ((line (svref lines idx))
-             (inv-line (invert line)))
-        (flet ((%run-op (acc)
-                 (run-op line acc))
-               (%possible-inversion? (nacc)
-                 (possible-inversion? nacc inv-line)))
-          (if (or (find #\< line) (find #\> line))
-              (let* ((normal-accs (mapcar #'%run-op accs))
-                     (branch-accs (remove nil (mapcar #'%possible-inversion? normal-accs))))
-                (run-ops-inverted lines (1+ idx) (remove-duplicates (append normal-accs branch-accs))))
-              (run-ops-inverted lines (1+ idx) (mapcar #'%run-op accs)))))))
+      (let* ((line (svref lines idx))        ; inverted instruction
+             (inv-line (invert line))        ; original instruction
+             (new-accs (hash-set)))
+        (if (or (find #\< line) (find #\> line))
+            (map-hash-set
+             (lambda (post)
+               ;; "ran": undo the op, keep it only if the original instruction
+               ;; really maps that value back to POST
+               (ax:when-let ((pre (possible-inversion? post line)))
+                 (hash-set-add new-accs pre))
+               ;; "skipped": PRE = POST, valid only if the original condition fails
+               (when (= (run-op inv-line post) post)
+                 (hash-set-add new-accs post)))
+             accs)
+            (map-hash-set (lambda (post) (hash-set-add new-accs (run-op line post)))
+                          accs))
+        (run-ops-inverted lines (1+ idx) new-accs))))
 
 ;; on test-input
 ;; (gg:ggshow (plot-vals 375 525))
@@ -85,7 +93,7 @@ acc = acc + -359")
 ;; (time (gg:ggshow (plot-vals 7620000 7641005)))
 ;; starts at 7157465 nope, earlier almost certainly. see:
 ;; (let ((x -130200000157465)) (time (gg:ggshow (plot-vals x 150200000157465 10000000000))))
-(defun plot-vals (x y &optional (by 1))
+#+or(defun plot-vals (x y &optional (by 1))
   (let ((lines (uiop:read-file-lines #P"11-input.txt"))
         ;;(lines (uiop:split-string test-input :separator '(#\Newline)))
         )
@@ -105,8 +113,8 @@ acc = acc + -359")
 
 (defun day-11-part-2 (input-file)
   (let ((lines (uiop:read-file-lines input-file)))
-    (loop for p in (run-ops-inverted (copy-seq lines))
-          count (= 2026 (run-ops lines p)))))
+    (loop for p in (hash-set-to-list (run-ops-inverted (copy-seq lines)))
+          collect p)))
 
 (defun day-11 ()
   (let ((f (fetch-day-input-file 2026 11)))
